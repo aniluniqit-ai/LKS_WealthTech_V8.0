@@ -1,0 +1,39 @@
+{
+  "telegram_listener": {
+    "enabled": true,
+    "api_id": "",
+    "api_hash": "",
+    "phone": "+91XXXXXXXXXX",
+    "session_name": "lks_session",
+    "listen_groups": [
+      "FOREX ACADEMY",
+      "TRADE WITH SOURABH BAJAJ",
+      "👌 SMT - Education Group 👌",
+      "THE MARKET GURU",
+      "PREMIUM LEARNING",
+      "Trading MasterMind",
+      "GOLD TRADER SAM",
+      "BANKNIFTY EXPERT ™️ (SEBI REGISTERED)"
+    ]
+  },
+  "kotak_neo": {
+    "client_code": "",
+    "access_token": "",
+    "mobile": "+91XXXXXXXXXX",
+    "mpin": "",
+    "totp_secret": ""
+  },
+  "trading_rules": {
+    "mode": "PAPER",
+    "auto_trading": true,
+    "base_capital": 1000.0,
+    "target": 20.0,
+    "stoploss": 10.0,
+    "max_trades_per_day": 5
+  },
+  "telegram_alerts": {
+    "enabled": true,
+    "bot_token": "",
+    "my_chat_id": ""
+  }
+}
