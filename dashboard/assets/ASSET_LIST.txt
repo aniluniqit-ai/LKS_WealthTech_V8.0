@@ -1,0 +1,13 @@
+ganesh.png
+bell.png
+om.png
+swastik.png
+laxmi_kuber.png
+shyam_baba.png
+golden_fish.png
+hanging_deepak.png
+kalash.png
+mor_pankh.png
+yantra.png
+market_bull.png
+market_bear.png
