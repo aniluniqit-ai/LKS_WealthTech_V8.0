@@ -6,7 +6,7 @@ from dataclasses import dataclass
 @dataclass
 class RiskConfig:
     min_expected_points: float = 10.0
-    base_capital_threshold: float = 5000.0
+    base_capital_threshold: float = 10000.0
     base_lot: int = 1
     max_capital_risk_pct: float = 2.0
 

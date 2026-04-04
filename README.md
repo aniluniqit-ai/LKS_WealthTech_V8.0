@@ -52,10 +52,11 @@ python3 paper_dashboard_bot.py
 - Profit/loss automatically capital me add hota rahega
 - Auto signal generation + auto buy/sell simulation
 - `PAPER_STRATEGY_MODE=sma` (or `multi` for breakout+vwap+ema combo)
-- Dynamic lot sizing: capital < 5000 => lot 1, above 5000 scales by capital (when momentum/trend strong)
+- Dynamic lot sizing: capital < 10000 => lot 1, above 10000 scales by capital (when momentum/trend strong)
 - `PAPER_DYNAMIC_LOT`, `PAPER_MIN_TREND_FOR_SCALE`, `PAPER_STOPLOSS_POINTS` supported
 - Learning memory enabled (`PAPER_LEARNING_ENABLED`) with SQLite + folder fallback
 - Advanced indicator analysis (`PAPER_ADV_ANALYSIS_ENABLED`)
+- Market session controls supported: `PAPER_TIMEZONE`, `PAPER_MARKET_OPEN`, `PAPER_MARKET_CLOSE`, `PAPER_AUTO_STOP_AT_CLOSE`
 
 ### Data outputs
 - `data/trades.json`

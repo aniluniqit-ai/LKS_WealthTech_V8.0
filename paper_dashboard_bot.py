@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from strategy_engine import StrategyEngine, candles_from_prices
 from options_risk_rules import capital_risk_ok, lot_size_for_capital
@@ -27,6 +28,7 @@ from advanced_indicator_engine import AdvancedIndicatorEngine
 from market_data_service import HybridPriceFeed, KotakMarketDataClient, KotakMarketDataConfig
 from option_chain_analytics import max_pain, oi_walls, pcr, synthetic_chain
 from ai_signal_scoring import score_signal
+from report_exporter import export_daily_report
 
 MANTRAS = [
     "॥ ॐ श्री गणेशाय नमः ॥",
@@ -63,6 +65,10 @@ class PaperConfig:
     live_primary_query: str = "nse_cm|Nifty 50"
     live_watchlist: str = "nse_cm|Nifty 50,nse_cm|Nifty Bank,bse_cm|SENSEX"
     option_chain_enabled: bool = True
+    timezone_name: str = "Asia/Kolkata"
+    market_open: str = "09:15"
+    market_close: str = "15:30"
+    auto_stop_at_close: bool = True
 
     @staticmethod
     def from_env() -> "PaperConfig":
@@ -90,6 +96,10 @@ class PaperConfig:
             live_primary_query=os.getenv("PAPER_LIVE_PRIMARY_QUERY", "nse_cm|Nifty 50"),
             live_watchlist=os.getenv("PAPER_LIVE_WATCHLIST", "nse_cm|Nifty 50,nse_cm|Nifty Bank,bse_cm|SENSEX"),
             option_chain_enabled=os.getenv("PAPER_OPTION_CHAIN_ENABLED", "true").lower() == "true",
+            timezone_name=os.getenv("PAPER_TIMEZONE", "Asia/Kolkata"),
+            market_open=os.getenv("PAPER_MARKET_OPEN", "09:15"),
+            market_close=os.getenv("PAPER_MARKET_CLOSE", "15:30"),
+            auto_stop_at_close=os.getenv("PAPER_AUTO_STOP_AT_CLOSE", "true").lower() == "true",
         )
 
 
@@ -154,6 +164,31 @@ class PaperTradingEngine:
             )
         )
         self.state = self._load_or_init_state()
+
+    def _local_now(self) -> datetime:
+        try:
+            return datetime.now(ZoneInfo(self.cfg.timezone_name))
+        except Exception:
+            return datetime.now(timezone.utc)
+
+    @staticmethod
+    def _parse_hhmm(value: str) -> tuple[int, int]:
+        hh, mm = value.strip().split(":")
+        return int(hh), int(mm)
+
+    def _is_market_open(self) -> bool:
+        now = self._local_now()
+        open_h, open_m = self._parse_hhmm(self.cfg.market_open)
+        close_h, close_m = self._parse_hhmm(self.cfg.market_close)
+        start = now.replace(hour=open_h, minute=open_m, second=0, microsecond=0)
+        end = now.replace(hour=close_h, minute=close_m, second=0, microsecond=0)
+        return start <= now <= end
+
+    def _is_after_market_close(self) -> bool:
+        now = self._local_now()
+        close_h, close_m = self._parse_hhmm(self.cfg.market_close)
+        end = now.replace(hour=close_h, minute=close_m, second=0, microsecond=0)
+        return now > end
 
     def _load_or_init_state(self) -> PaperState:
         if self.state_file.exists():
@@ -478,6 +513,18 @@ class PaperTradingEngine:
         self.notifier.send(f"Algo Started | Mode=PAPER | Capital={self.cfg.start_capital} | Symbol={self.cfg.symbol}")
 
         while True:
+            if not self._is_market_open():
+                if self.cfg.auto_stop_at_close and self._is_after_market_close():
+                    summary = export_daily_report(data_dir=self.cfg.data_dir)
+                    self.notifier.send(
+                        "Market Closed | Auto Stop | "
+                        f"Trades={summary['total_trades']} | PnL={summary['net_realized_pnl']}"
+                    )
+                    print("Market closed. Auto-stopping engine.")
+                    break
+                print("Market closed window. Waiting for market open...")
+                time.sleep(self.cfg.poll_seconds)
+                continue
             analysis = self.step()
             print(
                 f"[{analysis['ts']}] {analysis['symbol']} Price={analysis['last_price']} "

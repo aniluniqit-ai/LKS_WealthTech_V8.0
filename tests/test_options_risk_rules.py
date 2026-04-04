@@ -6,11 +6,11 @@ def test_entry_rule_10_points():
     assert can_enter_trade(9.99) is False
 
 
-def test_lot_size_dynamic_after_5000():
+def test_lot_size_dynamic_after_10000():
     assert lot_size_for_capital(1000) == 1
-    assert lot_size_for_capital(4999) == 1
-    assert lot_size_for_capital(5000) == 1
-    assert lot_size_for_capital(10000) == 2
+    assert lot_size_for_capital(9999) == 1
+    assert lot_size_for_capital(10000) == 1
+    assert lot_size_for_capital(20000) == 2
 
 
 def test_capital_safety():

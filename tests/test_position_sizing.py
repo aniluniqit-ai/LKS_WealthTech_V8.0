@@ -14,9 +14,9 @@ def test_dynamic_lot_under_5000_is_one(tmp_path):
     assert qty == 1
 
 
-def test_dynamic_lot_over_5000_scales(tmp_path):
+def test_dynamic_lot_over_10000_scales(tmp_path):
     cfg = PaperConfig(
-        start_capital=10000,
+        start_capital=20000,
         data_dir=str(tmp_path / "data"),
         csv_path=str(tmp_path / "data" / "trades.csv"),
         dynamic_lot=True,
