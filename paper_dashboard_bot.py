@@ -205,6 +205,7 @@ class PaperTradingEngine:
         self.state.price_series.append(self.state.last_price)
         self.state.price_series = self.state.price_series[-120:]
         self._write_live_quotes()
+        self._write_price_series()
         return self.state.last_price
 
     def _write_live_quotes(self) -> None:
@@ -218,6 +219,26 @@ class PaperTradingEngine:
         else:
             out["quotes"] = {self.cfg.live_primary_query: self.state.last_price}
         (self.data_dir / "live_quotes.json").write_text(json.dumps(out, indent=2, ensure_ascii=False))
+
+    def _write_price_series(self) -> None:
+        payload = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "series": self.state.price_series[-200:],
+            "symbol": self.cfg.symbol,
+        }
+        (self.data_dir / "price_series.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False))
+
+    def _write_runtime_status(self, analysis: Dict[str, object]) -> None:
+        payload = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "symbol": self.cfg.symbol,
+            "signal": analysis.get("signal", "HOLD"),
+            "trend_strength": analysis.get("trend_strength", 0),
+            "ai_score": analysis.get("ai_score", {}),
+            "position_qty": self.state.position_qty,
+            "capital": round(self.state.capital, 2),
+        }
+        (self.data_dir / "runtime_status.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False))
 
     @staticmethod
     def _sma(values: List[float], n: int) -> float:
@@ -436,6 +457,7 @@ class PaperTradingEngine:
 
         self._mark_positions()
         self._save_state()
+        self._write_runtime_status(analysis)
 
         if not trade:
             self.learning.log_event(
@@ -452,6 +474,8 @@ class PaperTradingEngine:
         print("Paper Auto-Trading Dashboard Started")
         print(f"Paper Mode: {self.cfg.paper_mode} | Start Capital: {self.cfg.start_capital}")
         print("=" * 72)
+
+        self.notifier.send(f"Algo Started | Mode=PAPER | Capital={self.cfg.start_capital} | Symbol={self.cfg.symbol}")
 
         while True:
             analysis = self.step()
